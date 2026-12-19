@@ -1,42 +1,57 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-
+import { useData, useOnline } from '../useData'
+import { day, update, remove, write } from '../storage'
+import { summary } from '../stats'
+import { exercises } from '../exercises'
+import { calculateDailyTotals } from '../nutrition'
+const duration = (n) => Math.floor(n / 60) + 'm ' + (n % 60) + 's'
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('overview')
-  const [isChatbotOpen, setIsChatbotOpen] = useState(false) // State to control chatbot visibility
-  
+  const [isChatbotOpen, chat] = useState(false)
+  const [message, status] = useState('')
+  const online = useOnline()
+  const { profile, workouts, goals, plans, days } = useData()
+  const today = day()
+  const { week, history, reps, seconds, activeDays, sessions } = useMemo(
+    () => summary(workouts, new Date(today + 'T12:00:00')),
+    [workouts, today],
+  )
+  const max = Math.max(1, ...week.map((d) => d.reps))
+  const upcoming = Object.values(plans).sort((a, b) => a.date.localeCompare(b.date))
   const stats = [
-    { name: 'Workouts Completed', value: '24', change: '+3 this week' },
-    { name: 'Calories Burned', value: '9,280', change: '+520 this week' },
-    { name: 'Workout Minutes', value: '386', change: '+42 this week' },
-    { name: 'Achievements', value: '12', change: '+2 this week' },
+    { name: 'Workouts', value: history.length, change: sessions + ' in the last 7 days' },
+    { name: 'Total reps', value: reps, change: 'All saved sessions' },
+    { name: 'Workout time', value: duration(seconds), change: 'All saved sessions' },
+    { name: 'Active days', value: activeDays + ' / 7', change: 'Last 7 days' },
   ]
-  
-  const activities = [
-    { id: 1, name: 'Full Body Workout', type: 'Strength', duration: '45 min', completed: '2 days ago' },
-    { id: 2, name: 'Morning Cardio', type: 'Cardio', duration: '30 min', completed: '3 days ago' },
-    { id: 3, name: 'Core & Abs', type: 'Strength', duration: '25 min', completed: '4 days ago' },
-    { id: 4, name: 'Upper Body Focus', type: 'Strength', duration: '40 min', completed: '1 week ago' }
-  ]
-
-  // Toggle chatbot window visibility
-  const toggleChatbot = () => {
-    setIsChatbotOpen(!isChatbotOpen)
+  function plan(e) {
+    e.preventDefault()
+    const { date, path } = Object.fromEntries(new FormData(e.currentTarget))
+    const id = date + path
+    return update('plans', (items) => ({ ...items, [id]: { date, path, id } }))
   }
-
+  async function target(e) {
+    e.preventDefault()
+    const target = Number(e.currentTarget.elements.target.value)
+    status((await write('goals', { target })) ? 'Goal saved.' : 'Could not save goal.')
+  }
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 bg-gray-50 min-h-screen">
       <div className="mb-10">
         <h1 className="text-4xl font-bold text-gray-900">
-          Welcome back, <span className="text-[#48c4a4]">Fitness Enthusiast!</span>
+          Welcome back, <span className="text-[#48c4a4]">{profile.name || 'Fitness Enthusiast'}!</span>
         </h1>
         <p className="mt-3 text-lg text-gray-600">Track your progress and stay motivated</p>
       </div>
-      
+
       {/* Stats Grid */}
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-10">
         {stats.map((stat) => (
-          <div key={stat.name} className="bg-white border-black border overflow-hidden shadow-lg rounded-2xl transition-all duration-300 hover:shadow-xl hover:translate-y-[-4px]">
+          <div
+            key={stat.name}
+            className="bg-white border-black border overflow-hidden shadow-lg rounded-2xl transition-all duration-300 hover:shadow-xl hover:translate-y-[-4px]"
+          >
             <div className="px-6 py-6">
               <dt className="text-sm font-medium text-gray-500 truncate">{stat.name}</dt>
               <dd className="mt-2 text-3xl font-bold text-gray-900">{stat.value}</dd>
@@ -45,10 +60,10 @@ const Dashboard = () => {
           </div>
         ))}
       </div>
-      
+
       {/* Tabs */}
       <div className="border-b border-gray-200 mb-8">
-        <nav className="-mb-px flex space-x-8">
+        <nav className="-mb-px flex space-x-4 sm:space-x-8">
           {['overview', 'activities', 'goals'].map((tab) => (
             <button
               key={tab}
@@ -64,125 +79,210 @@ const Dashboard = () => {
           ))}
         </nav>
       </div>
-      
-      {/* Tab Content */}
-      <div className="bg-white border-black border shadow-xl rounded-2xl overflow-hidden">
+
+      <div className="grid gap-6 md:grid-cols-2 [&>section]:bg-white [&>section]:shadow-md [&>section]:rounded-2xl [&>section]:p-5 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:mb-4">
         {activeTab === 'overview' && (
-          <div className="p-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-5 flex items-center">
-                  <span className="w-2 h-6 bg-[#48c4a4] rounded mr-3"></span>
-                  Your Progress
-                </h3>
-                <div className="h-64 bg-gray-50 rounded-xl flex items-center justify-center border border-gray-100">
-                  <div className="text-center">
-                    <div className="w-16 h-16 mx-auto mb-3 flex items-center justify-center rounded-full bg-[#48c4a4]/10">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-[#48c4a4]" viewBox="0 0 20 20" fill="currentColor">
-                        <path fillRule="evenodd" d="M3 3a1 1 0 000 2h10a1 1 0 100-2H3zm0 4a1 1 0 000 2h6a1 1 0 100-2H3zm0 4a1 1 0 100 2h8a1 1 0 100-2H3z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                    <p className="text-gray-500">Progress chart will appear here</p>
+          <section>
+            <h2>Reps over the last 7 days</h2>
+            {activeDays ? (
+              <div className="flex gap-1 items-end text-center">
+                {week.map((d) => (
+                  <div key={d.date} className="flex-1 text-xs">
+                    {d.reps}
+                    <div
+                      className="mx-auto w-2/3 bg-teal-500 rounded-t mt-1 mb-2"
+                      style={{ height: (120 * d.reps) / max }}
+                    />
+                    {d.date.slice(5)}
                   </div>
-                </div>
+                ))}
               </div>
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-5 flex items-center">
-                  <span className="w-2 h-6 bg-[#48c4a4] rounded mr-3"></span>
-                  Upcoming Workouts
-                </h3>
-                <div className="space-y-4">
-                  <div className="border border-gray-100 rounded-xl p-5 shadow-sm hover:shadow-md transition-all duration-200">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="text-base font-medium text-gray-900">HIIT Session</h4>
-                        <p className="text-sm text-gray-500">Tomorrow, 7:00 AM</p>
-                      </div>
-                      <span className="px-3 py-1 text-xs font-medium bg-[#48c4a4]/10 text-[#48c4a4] rounded-full">
-                        Ready
-                      </span>
-                    </div>
-                    <div className="mt-4 flex">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        30 min
-                      </span>
-                      <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#48c4a4]/20 text-[#48c4a4]">
-                        Cardio
-                      </span>
-                    </div>
-                  </div>
-                  <div className="border border-gray-100 rounded-xl p-5 shadow-sm hover:shadow-md transition-all duration-200">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="text-base font-medium text-gray-900">Yoga Flow</h4>
-                        <p className="text-sm text-gray-500">Friday, 6:30 PM</p>
-                      </div>
-                      <span className="px-3 py-1 text-xs font-medium bg-[#48c4a4]/10 text-[#48c4a4] rounded-full">
-                        Scheduled
-                      </span>
-                    </div>
-                    <div className="mt-4 flex">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        45 min
-                      </span>
-                      <span className="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-                        Flexibility
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="mt-10 flex justify-center">
-              <Link
-                to="/workout"
-                className="px-6 py-3 text-sm font-medium rounded-full shadow-lg text-white bg-[#48c4a4] hover:bg-[#3aaa8d] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#48c4a4]"
-              >
-                Start New Workout
-              </Link>
-            </div>
-          </div>
+            ) : (
+              <p>No workouts in the last seven days.</p>
+            )}
+            <Link to="/diet-plan" className="block mt-6 text-teal-700">
+              {days[today]
+                ? 'Today · ' +
+                  calculateDailyTotals(days[today].meals).calories +
+                  ' kcal · ' +
+                  days[today].water +
+                  ' ml'
+                : 'Log meals and water'}
+            </Link>
+          </section>
         )}
-        
-        {/* Chatbot Iframe */}
-        {isChatbotOpen && (
-  <div className="fixed inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50 z-50">
-    <div className="relative w-[400px] h-[500px] bg-white rounded-xl shadow-lg">
-      {/* Chatbot iframe */}
-      <iframe
-        src="https://www.chatbase.co/chatbot-iframe/iodQ0y8agMsYm2oO6BbK6"
-        width="100%"
-        height="100%"
-        frameBorder="0"
-        title="Chatbot"
-        className="rounded-xl"
-      />
-      
-      {/* Close button */}
-      <button
-        onClick={toggleChatbot}
-        className="absolute top-2 right-2 bg-black text-white rounded-full p-2"
-      >
-        X
-      </button>
-    </div>
-  </div>
-)}
-
-{/* Side Chatbot Button (unchanged) */}
-{!isChatbotOpen && (
-  <button
-    onClick={toggleChatbot}
-    className="fixed bottom-10 right-10 bg-black text-white rounded-full p-4 shadow-lg hover:bg-[#3aaa8d] transition-all duration-300"
-  >
-    💬
-  </button>
-)}
-
-
+        {activeTab !== 'goals' && (
+          <section>
+            <h2>{activeTab === 'overview' ? 'Recent activity' : 'All activities'}</h2>
+            {!history.length && <p>Save a workout to see it here.</p>}
+            {history.slice(0, activeTab === 'overview' ? 4 : undefined).map((w) => (
+              <div key={w.id} className="border-b py-3">
+                <b>{w.title}</b> · {w.date}
+                <p>
+                  {w.reps} reps · {duration(w.seconds)}
+                </p>
+                {activeTab === 'activities' && (
+                  <details>
+                    <summary className="cursor-pointer text-teal-700">Edit session</summary>
+                    <form
+                      className="flex gap-2 flex-wrap items-end py-2"
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        const form = new FormData(e.currentTarget)
+                        update('workouts', (all) => ({
+                          ...all,
+                          [w.id]: {
+                            ...w,
+                            reps: Number(form.get('reps')),
+                            seconds: Number(form.get('seconds')),
+                          },
+                        }))
+                      }}
+                    >
+                      {['reps', 'seconds'].map((k) => (
+                        <label key={k}>
+                          {k}
+                          <input
+                            className="block border w-24 p-1"
+                            type="number"
+                            min={k === 'reps' ? 1 : 0}
+                            max="999999"
+                            name={k}
+                            required
+                            defaultValue={w[k]}
+                          />
+                        </label>
+                      ))}
+                      <button className="p-1 text-teal-800">Save edits</button>
+                      <button
+                        type="button"
+                        className="text-red-700 p-1"
+                        onClick={() => remove('workouts', w.id)}
+                      >
+                        Delete session
+                      </button>
+                    </form>
+                  </details>
+                )}
+              </div>
+            ))}
+          </section>
+        )}
+        {activeTab === 'goals' && (
+          <section>
+            <h2>Workout goal</h2>
+            {goals.target ? (
+              <>
+                <p>
+                  {sessions} of {goals.target} sessions in the last 7 days
+                </p>
+                <progress
+                  value={Math.min(sessions, goals.target)}
+                  max={goals.target}
+                  className="w-full accent-teal-500"
+                />
+                <button
+                  className="text-red-700"
+                  onClick={() => {
+                    remove('goals', 'target')
+                    status('')
+                  }}
+                >
+                  Remove goal
+                </button>
+              </>
+            ) : (
+              <p>No goal set yet.</p>
+            )}
+            <form className="grid gap-3 mt-4" onSubmit={target}>
+              <label>
+                Sessions per 7 days
+                <input
+                  name="target"
+                  type="number"
+                  min="1"
+                  max="100"
+                  required
+                  defaultValue={goals.target}
+                  className="block border p-2 w-full"
+                />
+              </label>
+              <button className="p-2 rounded-lg bg-teal-700 text-white">Save goal</button>
+            </form>
+            <p role="status">{message}</p>
+          </section>
+        )}
+        {activeTab !== 'activities' && (
+          <section>
+            <h2>Upcoming workouts</h2>
+            {!upcoming.length && <p>No workouts scheduled.</p>}
+            {upcoming.map((p) => (
+              <div key={p.id} className="flex justify-between py-2">
+                <Link className="text-teal-700" to={p.path}>
+                  {p.date}
+                  {p.date < today ? ' · past due ' : ' · '}
+                  {exercises.find((x) => x.path === p.path)?.name}
+                </Link>
+                <button onClick={() => remove('plans', p.id)}>Remove</button>
+              </div>
+            ))}
+            <form className="grid gap-3 mt-4" onSubmit={plan}>
+              <select aria-label="Exercise" className="p-2 border rounded-lg" name="path">
+                {exercises.map((x) => (
+                  <option key={x.path} value={x.path}>
+                    {x.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                aria-label="Workout date"
+                className="border rounded-lg p-2"
+                name="date"
+                type="date"
+                required
+                min={today}
+                defaultValue={today}
+              />
+              <button className="rounded-lg bg-teal-700 text-white p-2">Schedule workout</button>
+            </form>
+          </section>
+        )}
       </div>
+      <div className="my-8 text-center">
+        <Link to="/workout" className="bg-teal-700 text-white rounded-full py-3 px-6">
+          Start New Workout
+        </Link>
+      </div>
+      {isChatbotOpen ? (
+        <div className="fixed inset-0 bg-black/50 grid place-items-center z-50">
+          <div className="rounded-xl bg-white p-4 w-[min(95vw,400px)]">
+            <button className="block mb-2 font-bold" onClick={() => chat(false)}>
+              Close chat
+            </button>
+            {online ? (
+              <iframe
+                className="w-full h-[60vh]"
+                src="https://www.chatbase.co/chatbot-iframe/iodQ0y8agMsYm2oO6BbK6"
+                title="Chatbot"
+              />
+            ) : (
+              <p>Chat needs internet.</p>
+            )}
+            <Link className="text-teal-700" onClick={() => chat(false)} to="/tutorials">
+              Chat unavailable? Browse local tutorials
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <button
+          aria-label="Open chat"
+          onClick={() => chat(true)}
+          className="fixed bottom-5 right-5 bg-black text-white rounded-full p-4 shadow-lg"
+        >
+          💬
+        </button>
+      )}
     </div>
   )
 }
-
 export default Dashboard
