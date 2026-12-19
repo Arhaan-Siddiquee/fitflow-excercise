@@ -1,144 +1,61 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-
-const ExerciseDropdown = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [dropdownType, setDropdownType] = useState('');
-  const dropdownRef = useRef(null);
-
-  // Close dropdown when clicking outside
+import { useState, useRef, useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { upperBodyExercises, lowerBodyExercises, deskExercises } from '../exercises'
+export default function ExerciseDropdown() {
+  const [open, toggle] = useState('')
+  const ref = useRef()
+  const location = useLocation()
+  useEffect(() => toggle(''), [location.key])
   useEffect(() => {
-    function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false);
-      }
+    if (!open) return
+    const close = (e) => {
+      if (e.key === 'Escape' || !ref.current.contains(e.target)) toggle('')
     }
-    
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
-
-  const upperBodyExercises = [
-    { name: "Pushup", path: "/upper-body/pushup" },
-    { name: "Pullup", path: "/upper-body/pullup" },
-    { name: "Shoulder Press", path: "/upper-body/shoulder-press" },
-    { name: "Bicep Curls", path: "/upper-body/bicep-curls" },
-    { name: "Front Raises", path: "/upper-body/front-raises" }
-  ];
-
-  const lowerBodyExercises = [
-    { name: "Squats", path: "/lower-body/squats" },
-    { name: "Lunges", path: "/lower-body/lunges" },
-    { name: "HighKnees", path: "/lower-body/highknees" }
-  ];
-
-  const deskExercises = [
-    { name: "Knee Raises", path: "/desk/knee" },
-    { name: "Curls", path: "/desk/curls" },
-    { name: "Hand Raises", path: "/desk/hand" }
-  ];
-
-  const handleToggleDropdown = (type) => {
-    if (isOpen && dropdownType === type) {
-      setIsOpen(false);
-    } else {
-      setIsOpen(true);
-      setDropdownType(type);
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', close)
     }
-  };
-
+  }, [open])
   return (
-    <div className="relative z-50" ref={dropdownRef}>
-      <div className="flex space-x-4">
-        {/* Exercises Toggle Button */}
-        <button
-          onClick={() => handleToggleDropdown('regular')}
-          className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 flex items-center space-x-2"
-        >
-          <span>Exercises</span>
-          <svg
-            className={`h-4 w-4 transition-transform duration-200 ${isOpen && dropdownType === 'regular' ? 'rotate-180' : ''}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
+    <div className="md:flex relative" ref={ref}>
+      {['Exercises', 'Desk Exercises'].map((group) => (
+        <div key={group}>
+          <button
+            className="w-full text-left p-3 text-sm font-medium text-gray-700 hover:bg-blue-50"
+            aria-expanded={open === group}
+            onClick={() => toggle(open === group ? '' : group)}
           >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
-
-        {/* Desk Exercises Toggle Button */}
-        <button
-          onClick={() => handleToggleDropdown('desk')}
-          className="px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 flex items-center space-x-2"
-        >
-          <span>Desk Exercises</span>
-          <svg
-            className={`h-4 w-4 transition-transform duration-200 ${isOpen && dropdownType === 'desk' ? 'rotate-180' : ''}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-          </svg>
-        </button>
-      </div>
-
-      {/* Dropdown Menu */}
-      {isOpen && (
-        <div className="absolute left-0 mt-2 w-64 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 overflow-hidden z-50">
-          {dropdownType === 'regular' && (
-            <div className="grid grid-cols-2 gap-4 p-4">
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 mb-2">Upper Body</h3>
-                {upperBodyExercises.map((exercise) => (
-                  <Link
-                    key={exercise.name}
-                    to={exercise.path}
-                    className="block text-sm text-gray-700 hover:bg-gray-100 py-1 px-2 rounded"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    {exercise.name}
-                  </Link>
-                ))}
-              </div>
-
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 mb-2">Lower Body</h3>
-                {lowerBodyExercises.map((exercise) => (
-                  <Link
-                    key={exercise.name}
-                    to={exercise.path}
-                    className="block text-sm text-gray-700 hover:bg-gray-100 py-1 px-2 rounded"
-                    onClick={() => setIsOpen(false)}
-                  >
-                    {exercise.name}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {dropdownType === 'desk' && (
-            <div className="p-4">
-              <h3 className="text-sm font-semibold text-gray-700 mb-2">Desk Exercises</h3>
-              {deskExercises.map((exercise) => (
-                <Link
-                  key={exercise.name}
-                  to={exercise.path}
-                  className="block text-sm text-gray-700 hover:bg-gray-100 py-1 px-2 rounded"
-                  onClick={() => setIsOpen(false)}
-                >
-                  {exercise.name}
-                </Link>
+            {group} ▾
+          </button>
+          {open === group && (
+            <div className="md:absolute md:right-0 md:w-64 bg-white shadow-lg rounded-lg p-3 md:max-h-[80vh] overflow-y-auto">
+              {(group === 'Exercises'
+                ? [
+                    ['Upper body', upperBodyExercises],
+                    ['Lower body', lowerBodyExercises],
+                  ]
+                : [['Desk', deskExercises]]
+              ).map(([label, items]) => (
+                <div key={label}>
+                  <h3 className="text-teal-700 text-xs uppercase font-bold p-2">{label}</h3>
+                  {items.map(({ name, path }) => (
+                    <Link
+                      className="block p-2 hover:bg-blue-50"
+                      onClick={() => toggle('')}
+                      key={path}
+                      to={path}
+                    >
+                      {name}
+                    </Link>
+                  ))}
+                </div>
               ))}
             </div>
           )}
         </div>
-      )}
+      ))}
     </div>
-  );
-};
-
-export default ExerciseDropdown;
+  )
+}
