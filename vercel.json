@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    { "source": "/dashboard", "destination": "/index.html" },
+    { "source": "/workout", "destination": "/index.html" },
+    { "source": "/tutorials", "destination": "/index.html" },
+    { "source": "/diet-plan", "destination": "/index.html" },
+    { "source": "/profile", "destination": "/index.html" },
+    { "source": "/upper-body/:path*", "destination": "/index.html" },
+    { "source": "/lower-body/:path*", "destination": "/index.html" },
+    { "source": "/desk/:path*", "destination": "/index.html" }
+  ]
+}

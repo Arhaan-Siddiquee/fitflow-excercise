@@ -1,3 +1,6 @@
+import { useSearchParams } from 'react-router-dom'
+import portrait from '../assets/body.webp'
+import { Bookmark, CirclePlay } from 'lucide-react'
 import { useState } from 'react'
 import { useData, useOnline } from '../useData'
 import { update, remove } from '../storage'
@@ -5,109 +8,30 @@ import { exercisesMapping } from '../tutorials'
 const catalog = Object.entries(exercisesMapping).flatMap(([group, items]) =>
   items.map((item) => ({ ...item, group })),
 )
-const bodyUrl = 'https://maya-gans.shinyapps.io/human_body_app/'
-const bodyPartIcons = {
-  stomach: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-5 w-5 mr-2"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M16 12a4 4 0 10-8 0 4 4 0 008 0z" />
-    </svg>
-  ),
-  foot: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-5 w-5 mr-2"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-    </svg>
-  ),
-  leg: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-5 w-5 mr-2"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
-    </svg>
-  ),
-  chest: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-5 w-5 mr-2"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-    </svg>
-  ),
-  head: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-5 w-5 mr-2"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <circle cx="12" cy="12" r="10"></circle>
-      <line x1="12" y1="8" x2="12" y2="12"></line>
-      <line x1="12" y1="16" x2="12.01" y2="16"></line>
-    </svg>
-  ),
-  shoulder: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-5 w-5 mr-2"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-      />
-    </svg>
-  ),
-  arm: (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-5 w-5 mr-2"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16m-7 6h7" />
-    </svg>
-  ),
-}
 
+// Coordinates in the original portrait's 1024 x 1536 viewBox.
+const zones = {
+  head: ['M461 215L463 166Q411 15 512 11Q613 15 561 166L563 215L512 265Z'],
+  shoulder: ['M431 245Q278 254 302 392L363 350Z', 'M593 245Q746 254 722 392L661 350Z'],
+  chest: ['M422 270Q512 286 602 270L657 351Q630 421 512 389Q394 421 367 351Z'],
+  stomach: ['M390 396Q512 415 634 396Q611 505 629 614Q512 650 395 614Q413 505 390 396Z'],
+  arm: ['M302 392L370 352Q375 430 316 524L242 691L215 831L159 822L146 744L196 680Q233 539 273 488Z',
+    'M722 392L654 352Q649 430 708 524L782 691L809 831L865 822L878 744L828 680Q791 539 751 488Z'],
+  leg: ['M393 620Q512 654 631 620Q699 841 646 1042Q695 1115 644 1350H603Q597 1253 568 1162L571 1043L512 812L453 1043L456 1162Q427 1253 421 1350H380Q329 1115 378 1042Q325 841 393 620Z'],
+  foot: ['M380 1350H421L413 1461Q398 1502 322 1473Z', 'M644 1350H603L611 1461Q626 1502 702 1473Z'],
+}
 export default function PersonalizedExercise() {
   const { favourites } = useData()
   const online = useOnline()
-  const [selectedBodyPart, select] = useState('')
+  const [params, setParams] = useSearchParams()
+  const area = params.get('area')
+  const selectedBodyPart = Object.hasOwn(zones, area) ? area : ''
+  const select = (g) => setParams(g ? { area: g } : {}, { replace: true })
   const [query, search] = useState('')
   const [saved, filter] = useState(false)
   const [level, difficulty] = useState('')
   const [video, play] = useState('')
-  const [body, show] = useState(false)
+  const [hover, point] = useState('')
   const handleBodyPartClick = (g) => select(g === selectedBodyPart ? '' : g)
   const exercises = catalog.filter(
     (e) =>
@@ -117,226 +41,147 @@ export default function PersonalizedExercise() {
       [e.name, e.muscle, e.group, e.equipment].join(' ').toLowerCase().includes(query.trim().toLowerCase()),
   )
   return (
-    <div className="bg-gray-50 min-h-screen">
-      {/* Header with gradient background */}
-      <div className="bg-gradient-to-r from-indigo-600 to-purple-600 py-6 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-3xl font-extrabold text-white sm:text-4xl">
-            FitFlow <span className="text-indigo-200">Personalized</span>
-          </h1>
-          <p className="mt-2 text-indigo-100 max-w-3xl">
-            Customize your fitness journey with exercises tailored to your body&apos;s needs.
-          </p>
+    <div className="library">
+      <aside className="atlas">
+        <div className="micro">Body map</div>
+        <div className="portrait">
+          <img src={portrait} alt="Front view of the body" />
+          <svg viewBox="0 0 1024 1536" aria-hidden="true">
+            {Object.entries(zones).map(([name, paths]) => (
+              <path
+                key={name}
+                d={paths.join(' ')}
+                className={hover === name || selectedBodyPart === name ? 'lit' : ''}
+                onMouseEnter={() => point(name)}
+                onMouseLeave={() => point('')}
+                onClick={() => handleBodyPartClick(name)}
+              />
+            ))}
+          </svg>
+          {Object.keys(zones).map((name) => (
+            <button
+              key={name}
+              className={'tag ' + name}
+              aria-pressed={selectedBodyPart === name}
+              onMouseEnter={() => point(name)}
+              onMouseLeave={() => point('')}
+              onClick={() => handleBodyPartClick(name)}
+            >
+              {name}
+            </button>
+          ))}
         </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
-          <div className="p-6 md:p-8 lg:p-10">
-            <div className="flex flex-col md:flex-row md:space-x-8">
-              {/* Left Section with 3D Model */}
-              <div className="order-last md:order-first w-full md:w-2/5 lg:w-1/3 mb-8 md:mb-0">
-                <div className="bg-gray-50 rounded-xl p-4">
-                  {online ? (
-                    <>
-                      <button className="text-indigo-700 font-medium" onClick={() => show(!body)}>
-                        {body ? 'Close' : 'Load'} interactive body map
-                      </button>
-                      {body && (
-                        <>
-                          <iframe title="Human Body App" className="w-full h-96" src={bodyUrl} />
-                          <a className="underline" href={bodyUrl} target="_blank" rel="noreferrer">
-                            Open separately
-                          </a>
-                        </>
-                      )}
-                    </>
-                  ) : (
-                    <p>Body map offline. Use the muscle filters.</p>
-                  )}
-                </div>
-                {/* Instructions panel */}
-                <div className="mt-6 bg-indigo-50 rounded-xl p-4">
-                  <h3 className="font-medium text-indigo-800 flex items-center">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="h-5 w-5 mr-2"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                    How to Use
-                  </h3>
-                  <ul className="mt-2 text-sm text-indigo-700 space-y-1">
-                    <li className="flex items-center">
-                      <svg className="h-4 w-4 mr-1 text-indigo-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path
-                          fillRule="evenodd"
-                          d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                          clipRule="evenodd"
-                        ></path>
-                      </svg>
-                      Select a body part from the categories
-                    </li>
-                    <li className="flex items-center">
-                      <svg className="h-4 w-4 mr-1 text-indigo-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path
-                          fillRule="evenodd"
-                          d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                          clipRule="evenodd"
-                        ></path>
-                      </svg>
-                      Browse recommended exercises
-                    </li>
-                    <li className="flex items-center">
-                      <svg className="h-4 w-4 mr-1 text-indigo-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path
-                          fillRule="evenodd"
-                          d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                          clipRule="evenodd"
-                        ></path>
-                      </svg>
-                      Watch video tutorials for proper form
-                    </li>
-                  </ul>
-                </div>
+      </aside>
+      <section>
+        <div className="micro">Exercise tutorials</div>
+        <h1>Choose your target area</h1>
+        <p>Tap the body map or pick an area to find exercises.</p>
+        <div className="chips">
+          <button aria-pressed={!selectedBodyPart} onClick={() => select('')}>
+            All areas
+          </button>
+          {Object.keys(exercisesMapping).map((name) => (
+            <button
+              key={name}
+              aria-pressed={selectedBodyPart === name}
+              onClick={() => handleBodyPartClick(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-3 mb-4 items-center">
+          <input
+            className="border rounded-lg p-2 min-w-[min(100%,210px)] flex-1"
+            type="search"
+            aria-label="Search exercises"
+            placeholder="Exercise, muscle or equipment"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+          <select
+            aria-label="Difficulty"
+            className="border rounded-lg p-2"
+            value={level}
+            onChange={(e) => difficulty(e.target.value)}
+          >
+            <option value="">All levels</option>
+            <option>Beginner</option>
+            <option>Intermediate</option>
+          </select>
+          <label>
+            <input type="checkbox" checked={saved} onChange={(e) => filter(e.target.checked)} /> Favourites
+          </label>
+          <button
+            className="text-indigo-700"
+            onClick={() => {
+              select('')
+              filter(false)
+              search('')
+              difficulty('')
+            }}
+          >
+            Clear filters
+          </button>
+        </div>
+        <p role="status" className="mb-4">
+          {exercises.length ? exercises.length + ' exercises' : 'No matches. Try clearing filters.'}
+        </p>
+        <div className="grid lg:grid-cols-2 gap-5">
+          {exercises.map((e) => (
+            <article key={e.name} className="border rounded-xl p-5 shadow-sm">
+              <div className="flex justify-between items-start gap-3">
+                <h3 className="text-lg font-bold">{e.name}</h3>
+                <button
+                  className="save"
+                  aria-pressed={!!favourites[e.name]}
+                  onClick={() =>
+                    favourites[e.name]
+                      ? remove('favourites', e.name)
+                      : update('favourites', (all) => ({ ...all, [e.name]: true }))
+                  }
+                >
+                  <Bookmark size={16} fill={favourites[e.name] ? 'currentColor' : 'none'} />
+                  {favourites[e.name] ? 'Saved' : 'Save'}
+                </button>
               </div>
-
-              {/* Right Section with Exercise Content */}
-              <div className="w-full md:w-3/5 lg:w-2/3">
-                {/* Title */}
-                <div className="mb-8">
-                  <h2 className="text-2xl font-bold text-gray-900">
-                    Choose Your <span className="text-indigo-600">Target Area</span>
-                  </h2>
-                  <p className="mt-2 text-gray-600">
-                    Select a body part to view personalized exercises just for you.
-                  </p>
-                </div>
-
-                {/* Body Part Selection */}
-                <div className="mb-8">
-                  <div className="flex flex-wrap gap-3">
-                    {Object.keys(exercisesMapping).map((bodyPart) => (
-                      <button
-                        key={bodyPart}
-                        onClick={() => handleBodyPartClick(bodyPart)}
-                        className={`flex items-center px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 ${
-                          selectedBodyPart === bodyPart
-                            ? 'bg-indigo-600 text-white shadow-md'
-                            : 'bg-white text-gray-700 border border-gray-200 hover:bg-indigo-50 hover:border-indigo-300'
-                        }`}
-                      >
-                        {bodyPartIcons[bodyPart]}
-                        {bodyPart.charAt(0).toUpperCase() + bodyPart.slice(1)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-3 mb-4 items-center">
-                  <input
-                    className="border rounded-lg p-2 min-w-0 flex-1"
-                    type="search"
-                    aria-label="Search exercises"
-                    placeholder="Exercise, muscle or equipment"
-                    value={query}
-                    onChange={(e) => search(e.target.value)}
-                  />
-                  <select
-                    aria-label="Difficulty"
-                    className="border rounded-lg p-2"
-                    value={level}
-                    onChange={(e) => difficulty(e.target.value)}
-                  >
-                    <option value="">All levels</option>
-                    <option>Beginner</option>
-                    <option>Intermediate</option>
-                  </select>
-                  <label>
-                    <input type="checkbox" checked={saved} onChange={(e) => filter(e.target.checked)} />{' '}
-                    Favourites
-                  </label>
-                  <button
-                    className="text-indigo-700"
-                    onClick={() => {
-                      select('')
-                      filter(false)
-                      search('')
-                      difficulty('')
-                    }}
-                  >
-                    Clear filters
+              <p className="text-indigo-700 my-2 text-sm">
+                {e.muscle} · {e.level}
+              </p>
+              <p>{e.description}</p>
+              <p className="my-3 text-sm text-gray-600">Equipment · {e.equipment}</p>
+              {online ? (
+                <>
+                  <button className="text-indigo-700" onClick={() => play(video === e.name ? '' : e.name)}>
+                    <CirclePlay size={17} />
+                    {video === e.name ? 'Close video' : 'Watch video'}
                   </button>
-                </div>
-                <p role="status" className="mb-4">
-                  {exercises.length ? exercises.length + ' exercises' : 'No matches. Try clearing filters.'}
-                </p>
-                <div className="grid lg:grid-cols-2 gap-5">
-                  {exercises.map((e) => (
-                    <article key={e.name} className="border rounded-xl p-4 shadow-sm">
-                      <div className="flex justify-between items-start gap-3">
-                        <h3 className="text-lg font-bold">{e.name}</h3>
-                        <button
-                          className="text-indigo-700 font-semibold"
-                          aria-pressed={!!favourites[e.name]}
-                          onClick={() =>
-                            favourites[e.name]
-                              ? remove('favourites', e.name)
-                              : update('favourites', (all) => ({ ...all, [e.name]: true }))
-                          }
-                        >
-                          {favourites[e.name] ? 'Saved' : 'Save'}
-                        </button>
-                      </div>
-                      <p className="text-indigo-700 my-2 text-sm">
-                        {e.muscle} · {e.level}
-                      </p>
-                      <p>{e.description}</p>
-                      <p className="my-3 text-sm text-gray-600">Equipment · {e.equipment}</p>
-                      {online ? (
-                        <>
-                          <button
-                            className="text-indigo-700"
-                            onClick={() => play(video === e.name ? '' : e.name)}
-                          >
-                            {video === e.name ? 'Close video' : 'Watch video'}
-                          </button>
-                          {video === e.name && (
-                            <>
-                              <iframe
-                                className="aspect-video w-full"
-                                src={e.videoUrl}
-                                title={e.name}
-                                allowFullScreen
-                              />
-                              <a
-                                className="underline text-sm"
-                                href={e.videoUrl.replace('/embed/', '/watch?v=')}
-                                target="_blank"
-                                rel="noreferrer"
-                              >
-                                Video unavailable? Open YouTube
-                              </a>
-                            </>
-                          )}
-                        </>
-                      ) : (
-                        <p>Video offline · follow the written steps above.</p>
-                      )}
-                    </article>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+                  {video === e.name && (
+                    <>
+                      <iframe
+                        className="aspect-video w-full"
+                        src={e.videoUrl}
+                        title={e.name}
+                        allowFullScreen
+                      />
+                      <a
+                        className="underline text-sm"
+                        href={e.videoUrl.replace('/embed/', '/watch?v=')}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Video unavailable? Open YouTube
+                      </a>
+                    </>
+                  )}
+                </>
+              ) : (
+                <p>Video offline · follow the written steps above.</p>
+              )}
+            </article>
+          ))}
         </div>
-      </div>
+      </section>
     </div>
   )
 }

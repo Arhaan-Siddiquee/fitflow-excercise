@@ -1,3 +1,5 @@
+import { MessageCircle, Activity, Timer, Dumbbell, CalendarDays } from 'lucide-react'
+const icons = [Dumbbell, Activity, Timer, CalendarDays]
 import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useData, useOnline } from '../useData'
@@ -40,25 +42,29 @@ const Dashboard = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 bg-gray-50 min-h-screen">
       <div className="mb-10">
         <h1 className="text-4xl font-bold text-gray-900">
-          Welcome back, <span className="text-[#48c4a4]">{profile.name || 'Fitness Enthusiast'}!</span>
+          {profile.name ? `Welcome back, ${profile.name}` : 'Your dashboard'}
         </h1>
-        <p className="mt-3 text-lg text-gray-600">Track your progress and stay motivated</p>
+        <p className="mt-3 text-lg text-gray-600">Review your sessions, set goals and plan your week.</p>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 mb-10">
-        {stats.map((stat) => (
-          <div
-            key={stat.name}
-            className="bg-white border-black border overflow-hidden shadow-lg rounded-2xl transition-all duration-300 hover:shadow-xl hover:translate-y-[-4px]"
-          >
-            <div className="px-6 py-6">
-              <dt className="text-sm font-medium text-gray-500 truncate">{stat.name}</dt>
-              <dd className="mt-2 text-3xl font-bold text-gray-900">{stat.value}</dd>
-              <dd className="mt-2 text-sm text-[#48c4a4] font-medium">{stat.change}</dd>
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 mb-10">
+        {stats.map((stat, i) => {
+          const Icon = icons[i]
+          return (
+            <div
+              key={stat.name}
+              className="bg-white border-black border overflow-hidden shadow-lg rounded-2xl transition-all duration-300 hover:shadow-xl hover:translate-y-[-4px]"
+            >
+              <div className="p-4 sm:p-6">
+                <Icon size={21} className="mb-5 text-teal-300" />
+                <dt className="text-sm font-medium text-gray-500 truncate">{stat.name}</dt>
+                <dd className="mt-2 text-3xl font-bold text-gray-900">{stat.value}</dd>
+                <dd className="mt-2 text-sm text-[#abd9ff] font-medium">{stat.change}</dd>
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {/* Tabs */}
@@ -70,7 +76,7 @@ const Dashboard = () => {
               onClick={() => setActiveTab(tab)}
               className={`${
                 activeTab === tab
-                  ? 'border-[#48c4a4] text-[#48c4a4]'
+                  ? 'border-[#abd9ff] text-[#abd9ff]'
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
               } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm uppercase tracking-wide transition-all duration-200`}
             >
@@ -279,7 +285,7 @@ const Dashboard = () => {
           onClick={() => chat(true)}
           className="fixed bottom-5 right-5 bg-black text-white rounded-full p-4 shadow-lg"
         >
-          💬
+          <MessageCircle />
         </button>
       )}
     </div>

@@ -1,3 +1,4 @@
+import '@fontsource-variable/manrope'
 import { refresh } from './storage'
 import React from 'react'
 import ReactDOM from 'react-dom/client'

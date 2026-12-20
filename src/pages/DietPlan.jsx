@@ -97,15 +97,13 @@ const DietPlan = () => {
   return (
     <div className="min-h-screen bg-gray-900 text-white">
       <div className="bg-gray-800 border-b border-gray-700">
-        <div className="max-w-6xl mx-auto px-4 py-4">
+        <div className="max-w-6xl mx-auto px-4 py-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-blue-500">
-                FitFlow Nutrition
-              </h1>
+              <h1>Nutrition</h1>
               <p className="text-gray-400">
                 {profile.name
-                  ? 'Track your meals and meet your fitness goals'
+                  ? 'Meals, hydration and daily targets'
                   : 'Using sample profile values. Edit your profile to personalize targets.'}
               </p>
             </div>
