@@ -2,7 +2,14 @@
 const cacheName = 'fitflow-' + BUILD_ID
 const shell = ASSET_LIST
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(shell)))
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(cacheName)
+      await cache.addAll(shell.map((path) => new Request(path, { cache: 'reload' })))
+      // Take over on the next navigation even if another FitFlow tab stays open.
+      await self.skipWaiting()
+    })(),
+  )
 })
 self.addEventListener('activate', (event) => {
   event.waitUntil(
@@ -26,6 +33,20 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(cacheName)
+      // Check the server for new HTML, keeping this build's offline shell
+      // paired with its own hashed assets until the next worker installs.
+      if (request.mode === 'navigate') {
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 4000)
+        try {
+          const html = await fetch('/index.html', { cache: 'no-cache', signal: controller.signal })
+          if (html.ok && html.headers.get('content-type')?.includes('text/html')) return html
+        } catch {
+          // Offline or slow connection. Use the precached shell below.
+        } finally {
+          clearTimeout(timeout)
+        }
+      }
       const cached = await cache.match(path)
       if (cached) return cached
       const response = await fetch(request)
