@@ -1,3 +1,4 @@
+import { ScanLine } from 'lucide-react'
 import PropTypes from 'prop-types'
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
@@ -84,12 +85,10 @@ export default function ExerciseTracker({ config }) {
   return (
     <div className="min-h-screen bg-gray-900 text-white p-4">
       <div className="max-w-6xl mx-auto">
-        <div className="flex justify-between items-center mb-6 gap-3">
-          <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-indigo-400">
-            {title} Trainer
-          </h1>
-          <Link to="/" className="bg-gray-800 px-4 py-2 rounded-lg">
-            Back to Menu
+        <div className="flex flex-wrap justify-between items-center mb-6 gap-3">
+          <h1>{title} Trainer</h1>
+          <Link to="/dashboard" className="bg-gray-800 px-4 py-2 rounded-lg">
+            Dashboard
           </Link>
         </div>
         <div className="grid lg:grid-cols-3 gap-5">
@@ -104,7 +103,8 @@ export default function ExerciseTracker({ config }) {
               <canvas ref={canvas} className="absolute inset-0 w-full h-full object-contain" />
               <div className="absolute top-2 right-2 rounded bg-black/70 text-xl p-2">{count} reps</div>
               {!active && (
-                <div className="absolute inset-0 grid place-items-center text-slate-300">
+                <div className="camera-idle absolute inset-0 grid place-content-center justify-items-center gap-4 text-slate-300">
+                  <ScanLine size={52} strokeWidth={1} />
                   {loading ? 'Starting…' : phase === 'paused' ? 'Paused' : 'Camera off'}
                 </div>
               )}

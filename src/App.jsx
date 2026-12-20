@@ -1,3 +1,6 @@
+import { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
+import Landing from './pages/Landing'
 import { Routes, Route, Link } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
@@ -21,6 +24,10 @@ import Hand from './pages/Excercise/DeskExcercise/Hand'
 import Profile from './pages/Profile'
 import { useData } from './useData'
 function App() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
   const { loading, error } = useData()
   if (loading) return <p className="p-6">Opening local records…</p>
 
@@ -32,9 +39,10 @@ function App() {
           {error}
         </div>
       )}
-      <main className="flex-grow">
+      <main key={pathname} className="flex-grow">
         <Routes>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<Landing />} />
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/workout" element={<Workout />} />
           <Route path="/tutorials" element={<Tutorials />} />
           <Route path="/diet-plan" element={<DietPlan />} />
@@ -57,7 +65,7 @@ function App() {
             element={
               <div className="p-12 text-center">
                 <h1>404 · Page not found</h1>
-                <Link className="underline" to="/">
+                <Link className="underline" to="/dashboard">
                   Go to Dashboard
                 </Link>
               </div>
